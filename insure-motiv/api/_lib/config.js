@@ -8,21 +8,23 @@
  * written for home improvement. The final expense purchase order is calls
  * only, and the buyer has to be named.
  *
- * The buyer is not decided yet, so the one unresolved value is marked with
- * CONSENT_SIGNOFF_MARKER below. While that marker is present the pipeline
- * refuses to deliver (see sio.js), so no lead can reach a buyer on wording
- * that has not been signed off. Replace it in BOTH places - here and the
+ * No buyer is decided yet, so the wording names Insure Motiv only. While it
+ * does (CONSENT_SIGNOFF_MARKER below still matches), the pipeline refuses SIO
+ * delivery (see sio.js): a lead cannot be sold to a buyer the consumer never
+ * consented to. To add a buyer, insert "and from <BUYER LEGAL NAME>, " before
+ * "regarding" in BOTH places - here and the
  * rendered checkbox in index.html - and test/sio.test.js enforces that the
  * two stay byte-identical.
  */
-const CONSENT_SIGNOFF_MARKER = "[BUYER LEGAL NAME]";
+// Text that only exists while no buyer clause sits between "LLC," and "regarding".
+const CONSENT_SIGNOFF_MARKER = "Motiv Brands Group, LLC, regarding";
 
-const FE_CONSENT_DRAFT =
+const FE_CONSENT =
   "By checking this box and clicking “Get My Free Quote,” I provide my " +
   "electronic signature and consent to receive telephone calls, including " +
   "calls made using automated dialing technology, an artificial voice, or a " +
   "prerecorded message, from Insure Motiv, a DBA of Motiv Brands Group, LLC, " +
-  "and from [BUYER LEGAL NAME], regarding final expense life insurance, at " +
+  "regarding final expense life insurance, at " +
   "the telephone number I provided. I understand these calls may be placed " +
   "even if my number appears on a Do Not Call registry, and that consent is " +
   "not required as a condition of purchase. I agree to the Terms of Use and " +
@@ -35,11 +37,11 @@ const FIXED_SIO = Object.freeze({
   // One public page, so one key. Window Motiv needed a second entry for its
   // partner page; there is no equivalent here.
   tcpaConsentTextByPage: Object.freeze({
-    index: FE_CONSENT_DRAFT
+    index: FE_CONSENT
   })
 });
 
-/** True while the wording still carries the unresolved buyer slot. */
+/** True while the wording names no buyer, so SIO delivery stays refused. */
 function consentAwaitingSignoff(text) {
   return String(text || "").includes(CONSENT_SIGNOFF_MARKER);
 }
@@ -91,5 +93,3 @@ module.exports = {
   FIXED_SIO,
   CONSENT_SIGNOFF_MARKER,
   consentAwaitingSignoff,
-  getConfig
-};
