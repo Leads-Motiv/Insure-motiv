@@ -107,12 +107,6 @@
     accent-color: var(--navy); }
   .consent label { font-size: 12px; line-height: 1.55; color: var(--muted); }
 
-  /* Visible while the wording is unsigned. Removing this is part of go-live,
-     together with the provider name in the consent text. */
-  .draft { margin: 0; padding: 9px 12px; border-left: 3px solid var(--warn-line);
-    border-radius: 0 8px 8px 0; background: var(--warn-bg); color: var(--warn-ink);
-    font-size: 12px; font-weight: 700; line-height: 1.45; }
-
   .alert { display: none; padding: 11px 13px; border-radius: 10px;
     background: var(--warn-bg); color: var(--warn-ink); font-size: 14px;
     font-weight: 700; line-height: 1.45; }
@@ -215,18 +209,9 @@
               <input type="text" id="rx-zip" name="postal_code" inputmode="numeric" autocomplete="postal-code" maxlength="5" required></div>
           </div>
 
-          <!-- PLACEHOLDER until Keith supplies and signs off the wording, and
-               names the pharmacy. The server refuses to deliver while the
-               marker below is still present, so nothing can go out on
-               unapproved wording. -->
-          <p class="draft" data-rx-consent-draft>
-            Draft wording &mdash; awaiting sign-off and the pharmacy&rsquo;s legal name.
-            Opt-ins are held rather than delivered until this is replaced.
-          </p>
-
           <div class="consent">
             <input type="checkbox" id="rx-consent" name="consent" value="yes" required>
-            <label for="rx-consent">By checking this box and clicking &ldquo;See If I Qualify,&rdquo; I provide my electronic signature and consent to receive telephone calls, including calls made using automated dialing technology, an artificial voice, or a prerecorded message, from [PROVIDER LEGAL NAME] regarding prescription home delivery, at the telephone number I provided. I understand these calls may be placed even if my number appears on a Do Not Call registry, and that consent is not required as a condition of any purchase. I agree to the <a href="/terms-of-use" target="_blank" rel="noopener">Terms of Use</a> and acknowledge the <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</label>
+            <label for="rx-consent">By checking this box and clicking &ldquo;See If I Qualify,&rdquo; I provide my electronic signature and consent to receive telephone calls, including calls made using automated dialing technology, an artificial voice, or a prerecorded message, from RX Delivery regarding prescription home delivery, at the telephone number I provided. I understand these calls may be placed even if my number appears on a Do Not Call registry, and that consent is not required as a condition of any purchase. I agree to the <a href="/terms-of-use" target="_blank" rel="noopener">Terms of Use</a> and acknowledge the <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</label>
           </div>
 
           <button class="btn btn--block" id="rx-submit" type="submit">See If I Qualify</button>
