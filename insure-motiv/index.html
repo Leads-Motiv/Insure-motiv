@@ -322,12 +322,6 @@
 .im-consent label { font-size: 12px; line-height: 1.55; color: #5C6B76; }
 .im-consent a { color: #12304F; font-weight: 700; }
 
-/* Visible while the wording is unsigned. Removing this is part of go-live,
-   together with the buyer name in the consent text and in config.js. */
-.im-consent-draft { margin: 0; padding: 9px 12px; border-left: 3px solid #B3261E;
-  border-radius: 0 8px 8px 0; background: #FDECEA; color: #8C1D18;
-  font-size: 12px; font-weight: 700; line-height: 1.45; }
-
 .im-actions { display: flex; gap: 10px; align-items: center; }
 .im-actions .im-next { margin-left: auto; }
 .im-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -730,14 +724,9 @@
             <li>A licensed agent reviews your details and calls you back.</li>
           </ul>
 
-          <p class="im-consent-draft" data-im-consent-draft>
-              Draft wording &mdash; awaiting legal sign-off and the buyer name. Leads are
-              held rather than delivered until this is replaced.
-            </p>
-
           <div class="im-consent">
               <input type="checkbox" id="im-consent" name="consent" value="yes" required>
-              <label for="im-consent">By checking this box and clicking &ldquo;Get My Free Quote,&rdquo; I provide my electronic signature and consent to receive telephone calls, including calls made using automated dialing technology, an artificial voice, or a prerecorded message, from Insure Motiv, a DBA of Motiv Brands Group, LLC, and from [BUYER LEGAL NAME], regarding final expense life insurance, at the telephone number I provided. I understand these calls may be placed even if my number appears on a Do Not Call registry, and that consent is not required as a condition of purchase. I agree to the <a href="/terms-of-use" target="_blank" rel="noopener">Terms of Use</a> and acknowledge the <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</label>
+              <label for="im-consent">By checking this box and clicking &ldquo;Get My Free Quote,&rdquo; I provide my electronic signature and consent to receive telephone calls, including calls made using automated dialing technology, an artificial voice, or a prerecorded message, from Insure Motiv, a DBA of Motiv Brands Group, LLC, regarding final expense life insurance, at the telephone number I provided. I understand these calls may be placed even if my number appears on a Do Not Call registry, and that consent is not required as a condition of purchase. I agree to the <a href="/terms-of-use" target="_blank" rel="noopener">Terms of Use</a> and acknowledge the <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</label>
             </div>
 
           <div class="im-actions">
