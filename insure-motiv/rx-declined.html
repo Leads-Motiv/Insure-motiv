@@ -156,7 +156,7 @@
           <li>Refills and renewals arranged with your doctor for you</li>
           <li>Delivered to your home, at no additional cost to you</li>
         </ul>
-        <p style="margin:0;font-size:15px;line-height:1.6;color:var(--muted);">You continue to pay your usual prescription co-pays. The pharmacy decides who it can take on, so opting in here is not enrolment. <a href="https://rxdelivery.example/?source_campaign=fe&source_path=declined">Learn more about the programme</a>.</p>
+        <p style="margin:0;font-size:15px;line-height:1.6;color:var(--muted);">You continue to pay your usual prescription co-pays. The pharmacy decides who it can take on, so opting in here is not enrolment. <a href="https://rx-delivery.vercel.app/?source_campaign=fe&source_path=declined">Learn more about the programme</a>.</p>
       </div>
 
       <div id="optin" class="form-card">
@@ -180,6 +180,7 @@
                click because the funnel pages pass them in the query string. -->
           <input type="hidden" name="source_campaign" id="rx-source-campaign" value="fe">
           <input type="hidden" name="source_path" id="rx-source-path" value="declined">
+          <input type="hidden" name="utm_id" id="rx-utm-id">
           <input type="hidden" name="utm_source" id="rx-utm-source">
           <input type="hidden" name="utm_medium" id="rx-utm-medium">
           <input type="hidden" name="utm_campaign" id="rx-utm-campaign">
@@ -220,7 +221,7 @@
         <div class="done" id="rx-done">
           <div class="done-tick" aria-hidden="true">✓</div>
           <h3>Your request is in</h3>
-          <p>A specialist will call you to check a few details and, if the pharmacy can help, connect you to get started.</p>
+          <p>Your request has been saved for review. This does not confirm enrollment in the programme.</p>
         </div>
       </div>
     </div>
@@ -257,7 +258,7 @@
         </div>
       </div>
       <div class="note">
-        <p><strong>This is a separate programme.</strong> Its requirements are set by the pharmacy and have nothing to do with the request you just made. Opting in does not mean you are enrolled. <a href="https://rxdelivery.example/?source_campaign=fe&source_path=declined">Read more about how it works</a>.</p>
+        <p><strong>This is a separate programme.</strong> Its requirements are set by the pharmacy and have nothing to do with the request you just made. Opting in does not mean you are enrolled. <a href="https://rx-delivery.vercel.app/?source_campaign=fe&source_path=declined">Read more about how it works</a>.</p>
       </div>
     </div>
   </section>
@@ -346,9 +347,17 @@
     const set = (id, value) => { if ($(id)) $(id).value = value; };
     set("rx-page-url", location.href);
     set("rx-referrer", document.referrer);
-    set("rx-source-campaign", clean(q.get("source_campaign"), 60));
-    set("rx-source-path", clean(q.get("source_path"), 30));
-    for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid"]) {
+    set("rx-source-campaign", clean(q.get("source_campaign"), 60) || $("rx-source-campaign").value);
+    set("rx-source-path", clean(q.get("source_path"), 30) || $("rx-source-path").value);
+    for (const link of document.querySelectorAll('a[href^="https://rx-delivery.vercel.app/"]')) {
+      const target = new URL(link.href);
+      for (const key of ["utm_id", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid"]) {
+        const value = clean(q.get(key), 180);
+        if (value) target.searchParams.set(key, value);
+      }
+      link.href = target.href;
+    }
+    for (const key of ["utm_id", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid"]) {
       set("rx-" + key.replace(/_/g, "-"), clean(q.get(key), 180));
     }
   }
@@ -393,7 +402,7 @@
     }
 
     const email = clean($("rx-email").value, 100).toLowerCase();
-    const submissionId = (crypto.randomUUID && crypto.randomUUID()) ||
+    const submissionId = $("rx-submission-id").value || (crypto.randomUUID && crypto.randomUUID()) ||
       "rx-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
     $("rx-submission-id").value = submissionId;
     $("rx-idempotency-key").value = await idempotencyKey(submissionId, phone, email);

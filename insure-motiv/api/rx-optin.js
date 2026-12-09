@@ -1,0 +1,3 @@
+'use strict';
+const {createHandler}=require('./_lib/rx-optin.cjs');
+module.exports=createHandler({"property": "insure-motiv", "consentText": "By checking this box and clicking \u201cSee If I Qualify,\u201d I provide my electronic signature and consent to receive telephone calls, including calls made using automated dialing technology, an artificial voice, or a prerecorded message, from RX Delivery regarding prescription home delivery, at the telephone number I provided. I understand these calls may be placed even if my number appears on a Do Not Call registry, and that consent is not required as a condition of any purchase. I agree to the Terms of Use and acknowledge the Privacy Policy."});

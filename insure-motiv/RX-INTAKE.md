@@ -1,0 +1,13 @@
+# RX intake - review branch only
+
+Apply Command Center migration 078 before deployment. Required production env: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. Carelink env: CARELINK_LEAD_TOKEN (form automation token, not call-transfer token), CARELINK_TRAFFIC_SOURCE_ID. No credentials are committed. No migration or deployment is included in this branch.
+
+Valid opt-ins are durably stored in rx_optin before Carelink is attempted. Missing Carelink config returns 202 after storage, status pending_config, and logs only the intake UUID/property. Missing/failing storage returns 503 and never claims success. Supabase RPCs are service-only; there is no public table access. Same submission ID and payload is idempotent; a different payload with the same ID conflicts. One atomic delivery claim prevents concurrent duplicate sends. Rejected, delivery_unknown and interrupted delivering records require operator review, never blind automatic retries. Pending records are queryable but there is no automatic replay worker in this version.
+
+TrustedForm certificate URL, server IP/user agent, server capture timestamp, consent text/version and attribution are stored. Capture is explicitly unverified: this handler does not retain/match or claim a certificate. Existing main-campaign handlers are unchanged. No qualification decision is inferred from these six contact fields.
+
+Carelink receives URL-encoded POST to https://carelink.trackdrive.com/api/v1/leads, with traffic_source_lead_id set to our intake UUID. Only explicit success=true plus lead.id counts as delivered; this is delivery, not proof of sale or enrollment. No billing row is created. Timeouts/ambiguous replies are delivery_unknown, not zero or rejection. If receipt persistence fails after sending, the stored delivering record remains for manual reconciliation.
+
+Production configuration must stay out of review deployments unless explicitly approved: test submission with real Carelink credentials can create a real lead. Local tests mock storage and Carelink; no real lead is sent. No platform settings were changed.
+
+Verification: 9 mocked-storage/Carelink handler tests per repo. Local browser acceptance passed through the actual handler with mocked storage, missing Carelink credentials and real form validation. Migration is NOT applied; database SQL/lease fixtures are supplied in Command Center tests/rx-optin-intake.sql but have not run against PostgreSQL. Real Carelink delivery and deployed browser acceptance remain unverified. FE main already has six stale age/coverage validation test failures; reproduced on unchanged main, unrelated to this RX branch.
