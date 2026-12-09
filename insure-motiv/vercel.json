@@ -33,7 +33,7 @@
       "maxDuration": 30
     },
     "api/rx-optin.js": {
-      "maxDuration": 30
+      "maxDuration": 60
     }
   }
 }
