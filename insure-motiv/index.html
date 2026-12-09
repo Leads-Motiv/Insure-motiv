@@ -1961,10 +1961,11 @@ class Component extends DCLogic {
       form().style.display = "none";
       const done = $("im-done");
       if (done) { done.classList.add("is-visible"); done.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
-      // The confirmation lives on its own page so the submission has a URL of
-      // its own to measure. The panel above stays as the fallback for the
+      // RX campaign: the buyer's decision picks the page. Only a buyer accept
+      // is "approved"; rejected, quarantined, duplicate or unknown all go to
+      // declined (Keith's rule). The panel above stays as the fallback for the
       // moment before navigation, and for the case where it is blocked.
-      window.location.assign("/thank-you");
+      window.location.assign(result.state === "BUYER_ACCEPTED" ? "/rx-approved" : "/rx-declined");
     } catch (error) {
       showError(error.message || "Your request could not be submitted. Please try again.");
     } finally {
