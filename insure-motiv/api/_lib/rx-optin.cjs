@@ -41,7 +41,7 @@ function createHandler({property,consentText},{env=process.env,fetchImpl=fetch,l
    if(Buffer.byteLength(JSON.stringify(b))>16384)return send(413,{success:false,code:'payload_too_large'});
    const lead=normalize(b,req,property,consentText);
    if(!env.SUPABASE_URL||!env.SUPABASE_SERVICE_ROLE_KEY)return send(503,{success:false,code:'intake_storage_unconfigured',message:'We could not save your request. Please try again later.'});
-   const ready=!!(env.CARELINK_LEAD_TOKEN&&env.CARELINK_TRAFFIC_SOURCE_ID);
+   const ready=env.CARELINK_DELIVERY_ENABLED==='true'&&!!(env.CARELINK_LEAD_TOKEN&&env.CARELINK_TRAFFIC_SOURCE_ID);
    row=await rpc('capture_rx_optin',{p_property:lead.property,p_submission_id:lead.submission_id,p_payload_hash:lead.payload_hash,p_payload:lead.payload,p_ready:ready});
    if(row.conflict)return send(409,{success:false,code:'submission_conflict',message:'Please refresh before submitting a different request.'});
    if(!ready){logger.warn(JSON.stringify({event:'rx_saved_pending_config',id:row.id,property}));return send(202,{success:true,lead_id:row.id,state:row.status});}
@@ -51,7 +51,7 @@ function createHandler({property,consentText},{env=process.env,fetchImpl=fetch,l
     traffic_source_lead_id:row.id,source_url:f.landing_page_url,useragent:f.user_agent,ip_address:f.ip,tcpa_opt_in:'true',gclid:f.gclid,trusted_form_cert_url:f.trustedform_cert_url,tcpa_optin_consent_language:f.consent_text,s1:f.source_campaign,s2:f.source_path,s3:f.source_tag};
    let outcome={status:'delivery_unknown',code:'network_or_timeout',upstream_id:null};
    try{const r=await fetchImpl('https://carelink.trackdrive.com/api/v1/leads',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded',Accept:'application/json'},body:new URLSearchParams(data).toString(),redirect:'error',signal:AbortSignal.timeout(8000)});let result;try{result=await r.json()}catch{}
-    if(r.ok&&result?.success===true&&result?.lead?.id)outcome={status:'delivered',code:null,upstream_id:String(result.lead.id)};
+    if(r.status===201&&result?.success===true&&result?.lead?.id)outcome={status:'delivered',code:null,upstream_id:String(result.lead.id)};
     else if(result?.success===false&&r.status<500)outcome={status:'rejected',code:'carelink_rejected',upstream_id:null};
     else outcome.code='carelink_http_'+r.status;
    }catch{}
