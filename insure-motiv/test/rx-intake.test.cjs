@@ -1,12 +1,13 @@
 'use strict';
 const test=require('node:test');const assert=require('node:assert/strict');const {createHandler}=require('../api/_lib/rx-optin.cjs');
+const {qualifyRx}=require('../api/_lib/rx-qualification.cjs');
 const env={SUPABASE_URL:'https://db.invalid',SUPABASE_SERVICE_ROLE_KEY:'storage-fixture'};
-const lead=()=>({submission_id:'rx-fixture-1234',first_name:'Test',last_name:'Fixture',email:'test@example.com',phone_primary:'2025550142',state:'CO',postal_code:'80209',consent_checkbox_checked:true,trustedform_cert_url:'https://cert.trustedform.com/'+'a'.repeat(40),landing_page_url:'https://site.invalid/',source_campaign:'ssdi',source_path:'approved',page_version:'test-v1'});
+const lead=()=>({medication_count:6,insurance_carrier:'Aetna',submission_id:'rx-fixture-1234',first_name:'Test',last_name:'Fixture',email:'test@example.com',phone_primary:'2025550142',state:'CO',postal_code:'80209',consent_checkbox_checked:true,trustedform_cert_url:'https://cert.trustedform.com/'+'a'.repeat(40),landing_page_url:'https://site.invalid/',source_campaign:'ssdi',source_path:'approved',page_version:'test-v1'});
 function rig(options={}){const rows=new Map(),events=[],logs=[];let upstream=0;const fetchImpl=async(url,o)=>{const b=JSON.parse(o.body.startsWith('{')?o.body:'{}');
- if(url.includes('/capture_rx_optin')){events.push('capture');if(options.storageFails)throw Error('secret text must not log');let r=rows.get(b.p_submission_id);if(!r){r={id:'00000000-0000-0000-0000-000000000001',status:b.p_ready?'pending_delivery':'pending_config',hash:b.p_payload_hash,payload:b.p_payload};rows.set(b.p_submission_id,r);}return Response.json({id:r.id,status:r.status,conflict:r.hash!==b.p_payload_hash});}
+ if(url.includes('/capture_rx_optin')){events.push('capture');if(options.storageFails)throw Error('secret text must not log');let r=rows.get(b.p_submission_id);if(!r){r={id:'00000000-0000-0000-0000-000000000001',status:qualifyRx(b.p_payload).qualified?(b.p_ready?'pending_delivery':'pending_config'):'unqualified',hash:b.p_payload_hash,payload:b.p_payload};rows.set(b.p_submission_id,r);}return Response.json({id:r.id,status:r.status,conflict:r.hash!==b.p_payload_hash});}
  if(url.includes('/claim_rx_optin')){const r=[...rows.values()][0];const yes=['pending_config','pending_delivery'].includes(r.status);if(yes)r.status='delivering';return Response.json(yes);}
  if(url.includes('/finish_rx_optin')){if(options.receiptFails)throw Error('receipt');Object.assign([...rows.values()][0],{status:b.p_status,receipt:b.p_upstream_id});return Response.json(true);}
- assert.equal(url,'https://carelink.trackdrive.com/api/v1/leads');events.push('carelink');upstream++;assert.equal(events[0],'capture');const params=new URLSearchParams(o.body);assert.equal(params.get('caller_id'),'+12025550142');assert.equal(params.get('traffic_source_lead_id'),'00000000-0000-0000-0000-000000000001');assert.equal(params.get('lead_token'),'token-fixture');
+ assert.equal(url,'https://carelink.trackdrive.com/api/v1/leads');events.push('carelink');upstream++;assert.equal(events[0],'capture');const params=new URLSearchParams(o.body);assert.equal(params.get('caller_id'),'+12025550142');assert.equal(params.get('traffic_source_lead_id'),'00000000-0000-0000-0000-000000000001');assert.equal(params.get('lead_token'),'token-fixture');const saved=[...rows.values()][0].payload;assert.equal(params.get('medication_count'),String(saved.medication_count));assert.equal(params.get('insurance_carrier'),saved.insurance_carrier);
  if(options.timeout)throw Error('timeout');return Response.json(options.reply||{success:true,lead:{id:'carelink-fixture'}} ,{status:options.http||201});};
  const logger=Object.fromEntries(['warn','error','info'].map(k=>[k,s=>logs.push(s)]));const handler=createHandler({property:'rx-delivery',consentText:'Fixture consent'}, {env:options.noStorage?{}:{...env,...(options.ready?{CARELINK_LEAD_TOKEN:'token-fixture',CARELINK_TRAFFIC_SOURCE_ID:'source-fixture',CARELINK_DELIVERY_ENABLED:options.deliveryDisabled?'false':'true'}:{})},fetchImpl,logger});
  const run=async(payload=lead(),overrides={})=>{const req={method:'POST',headers:{host:'site.invalid',origin:'https://site.invalid','user-agent':'Fixture browser','x-vercel-forwarded-for':'192.0.2.10'},body:{normalized_lead:payload},...overrides};let result;const res={setHeader(){},end(s){result={status:this.statusCode,body:JSON.parse(s)}}};await handler(req,res);return result;};return {run,rows,events,logs,count:()=>upstream};}
@@ -23,3 +24,35 @@ test('oversized and malformed input is rejected',async()=>{const r=rig();assert.
 test('Carelink requires HTTP 201 plus explicit success and lead id, not a 200 alone',async()=>{for(const http of [200,202]){const r=rig({ready:true,http});assert.equal((await r.run()).body.state,'delivery_unknown');}const r=rig({ready:true,http:201});assert.equal((await r.run()).body.state,'delivered');});
 
 test('configured but unconfirmed Carelink delivery remains saved pending and never sends',async()=>{const r=rig({ready:true,deliveryDisabled:true});const out=await r.run();assert.equal(out.body.state,'pending_config');assert.equal(r.count(),0);assert.equal(r.rows.size,1);});
+
+const {EXCLUDED_CARRIERS,OTHER_CARRIERS}=require('../api/_lib/rx-qualification.cjs');
+
+test('every excluded carrier is captured as unqualified, even with six medications',async()=>{
+ for(const carrier of EXCLUDED_CARRIERS){const r=rig({ready:true});const out=await r.run({...lead(),insurance_carrier:carrier});
+  assert.equal(out.status,202);assert.equal(out.body.success,true);assert.equal(out.body.state,'unqualified');assert.equal(r.count(),0);assert.equal(r.rows.size,1);
+  const row=[...r.rows.values()][0];assert.equal(row.status,'unqualified');assert.equal(row.payload.insurance_carrier,carrier);assert(row.payload.qualification.reasons.includes('insurance_carrier_excluded'));
+  assert(!r.logs.join('').includes(carrier));
+ }
+});
+test('six medications qualifies for each offered non-excluded carrier, including Other',async()=>{
+ for(const carrier of OTHER_CARRIERS){const r=rig({ready:true});const out=await r.run({...lead(),insurance_carrier:carrier});assert.equal(out.body.state,'delivered');assert.equal(r.count(),1);assert.equal([...r.rows.values()][0].payload.qualification.qualified,true);}
+});
+test('zero or five medications stores an unqualified record, not a validation error',async()=>{
+ for(const count of [0,5]){const r=rig({ready:true});const out=await r.run({...lead(),medication_count:count});assert.equal(out.body.state,'unqualified');assert.equal(r.rows.size,1);assert.equal(r.count(),0);assert.equal([...r.rows.values()][0].payload.medication_count,count);}
+});
+test('missing or malformed qualification answers still save the valid contact and consent',async()=>{
+ for(const patch of [{medication_count:undefined},{medication_count:null},{medication_count:''},{medication_count:'bad'},{medication_count:5.9},{medication_count:-1},{medication_count:true},{medication_count:[]},{insurance_carrier:''},{insurance_carrier:'unlisted carrier'}]){
+  const r=rig({ready:true});const out=await r.run({...lead(),...patch});assert.equal(out.body.state,'unqualified');assert.equal(r.rows.size,1);assert.equal(r.count(),0);const row=[...r.rows.values()][0];assert.equal(row.payload.consent_text,'Fixture consent');assert.equal(row.payload.certificate_status,'captured_unverified');
+ }
+});
+test('server normalizes numeric strings/carrier casing and ignores posted qualification flags',async()=>{
+ const r=rig({ready:true});const out=await r.run({...lead(),medication_count:' 6 ',insurance_carrier:' aEtNa ',qualification:{qualified:false}});assert.equal(out.body.state,'delivered');const saved=[...r.rows.values()][0].payload;assert.equal(saved.medication_count,6);assert.equal(saved.insurance_carrier,'Aetna');assert.equal(saved.qualification.qualified,true);
+ const u=rig({ready:true});assert.equal((await u.run({...lead(),medication_count:5,qualification:{qualified:true}})).body.state,'unqualified');assert.equal(u.count(),0);
+});
+test('unqualified records cannot be resent by duplicate submissions and answers remain in hash',async()=>{
+ const r=rig({ready:true});const payload={...lead(),medication_count:5};await r.run(payload);await r.run(payload);assert.equal(r.count(),0);assert.equal(r.rows.size,1);assert.equal((await r.run({...payload,medication_count:6})).status,409);
+ const s=rig();await s.run(lead());assert.equal((await s.run({...lead(),insurance_carrier:'Cigna'})).status,409);
+});
+test('unqualified status takes precedence over missing Carelink configuration',async()=>{
+ const r=rig();assert.equal((await r.run({...lead(),insurance_carrier:'Humana'})).body.state,'unqualified');assert.equal([...r.rows.values()][0].status,'unqualified');assert.equal(r.count(),0);
+});

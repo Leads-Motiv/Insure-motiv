@@ -162,7 +162,7 @@
       <div id="optin" class="form-card">
         <div style="display:flex;flex-direction:column;gap:7px;">
           <h2 style="font-size:clamp(25px,2.5vw,30px);line-height:1.15;letter-spacing:-.6px;">See If You Qualify</h2>
-          <p style="margin:0;font-size:16.5px;line-height:1.5;color:var(--muted);">A specialist reviews your details and calls you to check a few things. No obligation.</p>
+          <p style="margin:0;font-size:16.5px;line-height:1.5;color:var(--muted);">Share a few details to request a review. Opting in does not confirm enrollment.</p>
         </div>
 
         <form class="rx-form" id="rx-form" novalidate>
@@ -171,7 +171,7 @@
           <input type="hidden" name="submission_id" id="rx-submission-id">
           <input type="hidden" name="idempotency_key" id="rx-idempotency-key">
           <input type="hidden" name="page_name" value="rx_fe_declined">
-          <input type="hidden" name="page_version" value="RX-V0.1.0">
+          <input type="hidden" name="page_version" value="RX-V0.2.0">
           <input type="hidden" name="cert" id="rx-cert">
           <input type="hidden" name="landing_page_url" id="rx-page-url">
           <input type="hidden" name="referrer" id="rx-referrer">
@@ -210,6 +210,32 @@
               <input type="text" id="rx-zip" name="postal_code" inputmode="numeric" autocomplete="postal-code" maxlength="5" required></div>
           </div>
 
+          <div class="field"><label for="rx-medication-count">How many different prescription medications do you take?</label>
+            <input type="number" id="rx-medication-count" name="medication_count" min="0" step="1" inputmode="numeric" placeholder="Number of prescriptions"></div>
+          <div class="field"><label for="rx-insurance-carrier">Insurance carrier</label>
+            <select id="rx-insurance-carrier" name="insurance_carrier">
+              <option value="">Select your carrier</option>
+              <option value="Aetna">Aetna</option>
+              <option value="Anthem">Anthem</option>
+              <option value="Blue Cross Blue Shield">Blue Cross Blue Shield</option>
+              <option value="Care Plus">Care Plus</option>
+              <option value="Cigna">Cigna</option>
+              <option value="Fidelis">Fidelis</option>
+              <option value="Geisinger">Geisinger</option>
+              <option value="Humana">Humana</option>
+              <option value="IEHP">IEHP</option>
+              <option value="Kaiser Permanente">Kaiser Permanente</option>
+              <option value="Mass Health">Mass Health</option>
+              <option value="McGill Ins">McGill Ins</option>
+              <option value="MediCal">MediCal</option>
+              <option value="Molina">Molina</option>
+              <option value="SilverScript">SilverScript</option>
+              <option value="UnitedHealthcare">UnitedHealthcare</option>
+              <option value="VA/TriCare">VA/TriCare</option>
+              <option value="Wellcare">Wellcare</option>
+              <option value="Other">Other</option>
+            </select></div>
+
           <div class="consent">
             <input type="checkbox" id="rx-consent" name="consent" value="yes" required>
             <label for="rx-consent">By checking this box and clicking &ldquo;See If I Qualify,&rdquo; I provide my electronic signature and consent to receive telephone calls, including calls made using automated dialing technology, an artificial voice, or a prerecorded message, from RX Delivery regarding prescription home delivery, at the telephone number I provided. I understand these calls may be placed even if my number appears on a Do Not Call registry, and that consent is not required as a condition of any purchase. I agree to the <a href="/terms-of-use" target="_blank" rel="noopener">Terms of Use</a> and acknowledge the <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</label>
@@ -245,7 +271,7 @@
         <div>
           <h3 style="font-size:20px;">Your medications</h3>
           <ul>
-            <li>At least eight different prescription medications</li>
+            <li>At least six different prescription medications</li>
             <li>Over-the-counter items do not count; prescribed inhalers, insulin, eye drops and vitamins do</li>
           </ul>
         </div>

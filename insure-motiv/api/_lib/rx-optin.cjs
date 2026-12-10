@@ -1,5 +1,6 @@
 'use strict';
 const {createHash,randomUUID}=require('node:crypto');
+const {normalizeMedicationCount,normalizeCarrier,qualifyRx}=require('./rx-qualification.cjs');
 function clean(v,n=200){return typeof v==='string'?v.trim().slice(0,n):'';}
 function normalize(raw,req,property,consentText){
  const b=raw?.normalized_lead||raw||{};const digits=clean(b.phone_primary,30).replace(/\D/g,'');const phone=digits.length===11&&digits[0]==='1'?digits.slice(1):digits;
@@ -23,7 +24,9 @@ function normalize(raw,req,property,consentText){
  const path=clean(b.source_path,20);if(campaign&&!['fe','ssdi'].includes(campaign)||path&&!['approved','declined'].includes(path)){const e=new Error('Invalid attribution.');e.status=422;throw e;}
  const payload={first_name:clean(b.first_name,80),last_name:clean(b.last_name,80),email,phone_primary:phone,state,postal_code:zip,landing_page_url:landing.href,source_campaign:campaign,source_path:path,
   source_tag:clean(b.utm_id||b.utm_campaign||b.utm_source,180),utm_source:clean(b.utm_source,180),utm_medium:clean(b.utm_medium,180),utm_campaign:clean(b.utm_campaign,180),utm_content:clean(b.utm_content,180),utm_term:clean(b.utm_term,180),gclid:clean(b.gclid,180),
-  trustedform_cert_url:cert,certificate_status:'captured_unverified',consent_checkbox_checked:true,consent_text:consentText,consent_version:clean(b.page_version,60),ip:clean(headers['x-vercel-forwarded-for']||headers['x-forwarded-for']||req.socket?.remoteAddress,100).split(',')[0].trim(),user_agent:clean(headers['user-agent'],1000)};
+  trustedform_cert_url:cert,certificate_status:'captured_unverified',consent_checkbox_checked:true,consent_text:consentText,consent_version:clean(b.page_version,60),ip:clean(headers['x-vercel-forwarded-for']||headers['x-forwarded-for']||req.socket?.remoteAddress,100).split(',')[0].trim(),user_agent:clean(headers['user-agent'],1000),
+  medication_count:normalizeMedicationCount(b.medication_count),insurance_carrier:normalizeCarrier(b.insurance_carrier)};
+ payload.qualification=qualifyRx(payload);
  return {property,submission_id:submission,payload,payload_hash:createHash('sha256').update(JSON.stringify(payload)).digest('hex')};
 }
 function createHandler({property,consentText},{env=process.env,fetchImpl=fetch,logger=console}={}){
@@ -44,11 +47,14 @@ function createHandler({property,consentText},{env=process.env,fetchImpl=fetch,l
    const ready=env.CARELINK_DELIVERY_ENABLED==='true'&&!!(env.CARELINK_LEAD_TOKEN&&env.CARELINK_TRAFFIC_SOURCE_ID);
    row=await rpc('capture_rx_optin',{p_property:lead.property,p_submission_id:lead.submission_id,p_payload_hash:lead.payload_hash,p_payload:lead.payload,p_ready:ready});
    if(row.conflict)return send(409,{success:false,code:'submission_conflict',message:'Please refresh before submitting a different request.'});
+   // Persist first. The database applies the same policy and independently guards claims.
+   if(row.status==='unqualified'||!lead.payload.qualification.qualified){logger.info(JSON.stringify({event:'rx_saved_unqualified',id:row.id,property}));return send(202,{success:true,lead_id:row.id,state:'unqualified'});}
    if(!ready){logger.warn(JSON.stringify({event:'rx_saved_pending_config',id:row.id,property}));return send(202,{success:true,lead_id:row.id,state:row.status});}
    const lease=randomUUID();const claimed=await rpc('claim_rx_optin',{p_id:row.id,p_lease:lease});
    if(!claimed)return send(202,{success:true,lead_id:row.id,state:row.status});
    const f=lead.payload;const data={lead_token:env.CARELINK_LEAD_TOKEN,traffic_source_id:env.CARELINK_TRAFFIC_SOURCE_ID,caller_id:'+1'+f.phone_primary,first_name:f.first_name,last_name:f.last_name,email:f.email,state:f.state,zip:f.postal_code,
-    traffic_source_lead_id:row.id,source_url:f.landing_page_url,useragent:f.user_agent,ip_address:f.ip,tcpa_opt_in:'true',gclid:f.gclid,trusted_form_cert_url:f.trustedform_cert_url,tcpa_optin_consent_language:f.consent_text,s1:f.source_campaign,s2:f.source_path,s3:f.source_tag};
+    traffic_source_lead_id:row.id,source_url:f.landing_page_url,useragent:f.user_agent,ip_address:f.ip,tcpa_opt_in:'true',gclid:f.gclid,trusted_form_cert_url:f.trustedform_cert_url,tcpa_optin_consent_language:f.consent_text,s1:f.source_campaign,s2:f.source_path,s3:f.source_tag,
+    medication_count:f.medication_count,insurance_carrier:f.insurance_carrier};
    let outcome={status:'delivery_unknown',code:'network_or_timeout',upstream_id:null};
    try{const r=await fetchImpl('https://carelink.trackdrive.com/api/v1/leads',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded',Accept:'application/json'},body:new URLSearchParams(data).toString(),redirect:'error',signal:AbortSignal.timeout(8000)});let result;try{result=await r.json()}catch{}
     if(r.status===201&&result?.success===true&&result?.lead?.id)outcome={status:'delivered',code:null,upstream_id:String(result.lead.id)};
