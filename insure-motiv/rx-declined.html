@@ -211,9 +211,9 @@
           </div>
 
           <div class="field"><label for="rx-medication-count">How many different prescription medications do you take?</label>
-            <input type="number" id="rx-medication-count" name="medication_count" min="0" step="1" inputmode="numeric" placeholder="Number of prescriptions"></div>
+            <input type="number" id="rx-medication-count" name="medication_count" min="0" step="1" inputmode="numeric" placeholder="Number of prescriptions" required></div>
           <div class="field"><label for="rx-insurance-carrier">Insurance carrier</label>
-            <select id="rx-insurance-carrier" name="insurance_carrier">
+            <select id="rx-insurance-carrier" name="insurance_carrier" required>
               <option value="">Select your carrier</option>
               <option value="Aetna">Aetna</option>
               <option value="Anthem">Anthem</option>
@@ -340,6 +340,8 @@
     email: "Please enter your email address.",
     state: "Please choose your state.",
     postal_code: "Please enter your ZIP code.",
+    medication_count: "Please enter a whole number of prescription medications (zero or more).",
+    insurance_carrier: "Please choose your insurance carrier.",
     consent: "Please review and accept the consent disclosure."
   };
 

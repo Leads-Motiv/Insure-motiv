@@ -7,6 +7,10 @@ for(const file of pages)test(file+': qualification questions match the server po
  const html=fs.readFileSync(path.join(root,file),'utf8');
  assert.match(html,/How many different prescription medications do you take\?/);
  assert.match(html,/<input type="number" id="rx-medication-count" name="medication_count" min="0" step="1"/);
+ assert.match(html,/<input[^>]*id="rx-medication-count"[^>]*\brequired\b/);
+ assert.match(html,/<select[^>]*id="rx-insurance-carrier"[^>]*\brequired\b/);
+ assert.match(html,/medication_count: "Please enter a whole number/);
+ assert.match(html,/insurance_carrier: "Please choose your insurance carrier/);
  const select=html.match(/<select[^>]*id="rx-insurance-carrier"[^>]*>([\s\S]*?)<\/select>/)[1];
  const values=[...select.matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]);assert.deepEqual(values,expected);assert.equal(values.length,19);assert.doesNotMatch(select,/optgroup|data-qualified|data-excluded/i);
  assert.match(html,/new FormData\(\$\("rx-form"\)\)/);assert.match(html,/RX-V0\.2\.0/);
