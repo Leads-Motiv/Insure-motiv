@@ -1,3 +1,4 @@
+const {newAttempt,readBuyerResponse,recordBuyerTransportError}=require('./buyer-response-evidence.cjs');
 "use strict";
 
 const { clean } = require("./validate");
@@ -119,7 +120,7 @@ function parseSioResponse(httpStatus, body) {
   };
 }
 
-async function deliverSio(lead, config, fetchImpl = fetch) {
+async function deliverSio(lead, config, fetchImpl = fetch, { responseCapture = {} } = {}) {
   const page = lead?.page;
   const keySource = SIO_KEY_SOURCE_BY_PAGE[page];
   const routing = { page, credential_source: keySource || "unmapped" };
@@ -154,6 +155,8 @@ async function deliverSio(lead, config, fetchImpl = fetch) {
     };
   }
 
+  const evidence=newAttempt({application:'insure-motiv',provider:'sio',operation:'post',leadRef:lead.lead_id||lead.leadId||lead.id,isTest:false});
+  const evidenceOptions={fetchImpl,...responseCapture};
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), config.timeoutMs);
   try {
@@ -170,9 +173,11 @@ async function deliverSio(lead, config, fetchImpl = fetch) {
       signal: controller.signal
     });
     let body;
-    try { body = await response.json(); } catch { body = null; }
+    const responseText = await readBuyerResponse(response,evidence,evidenceOptions);
+    try { body = JSON.parse(responseText); } catch { body = null; }
     return { ...parseSioResponse(response.status, body), ...routing };
   } catch (error) {
+    await recordBuyerTransportError(evidence,error,evidenceOptions);
     return {
       state: "QUARANTINE",
       accepted: false,

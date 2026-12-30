@@ -12,7 +12,12 @@
     },
     {
       "source": "/browser-guard-policy.js",
-      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
     },
     {
       "source": "/api/(.*)",
@@ -34,6 +39,11 @@
     },
     "api/rx-optin.js": {
       "maxDuration": 60
+    }
+  },
+  "git": {
+    "deploymentEnabled": {
+      "fix/buyer-response-retention": false
     }
   }
 }

@@ -270,7 +270,7 @@ function createHandler(dependencies = {}) {
       });
 
       const [sio, ghl] = await Promise.all([
-        deliverSio(lead, config.sio, fetchImpl),
+        deliverSio(lead, config.sio, fetchImpl, { responseCapture: { env, logger, waitUntilImpl: dependencies.waitUntilImpl } }),
         deliverGhl(lead, config.ghl, fetchImpl)
       ]);
 

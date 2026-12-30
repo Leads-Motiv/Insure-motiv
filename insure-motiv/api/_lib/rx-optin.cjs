@@ -1,3 +1,4 @@
+const {newAttempt,readBuyerResponse,recordBuyerTransportError}=require('./buyer-response-evidence.cjs');
 'use strict';
 const {createHash,randomUUID}=require('node:crypto');
 const {normalizeMedicationCount,normalizeCarrier,qualifyRx}=require('./rx-qualification.cjs');
@@ -29,7 +30,7 @@ function normalize(raw,req,property,consentText){
  payload.qualification=qualifyRx(payload);
  return {property,submission_id:submission,payload,payload_hash:createHash('sha256').update(JSON.stringify(payload)).digest('hex')};
 }
-function createHandler({property,consentText},{env=process.env,fetchImpl=fetch,logger=console}={}){
+function createHandler({property,consentText},{env=process.env,fetchImpl=fetch,logger=console,waitUntilImpl}={}){
  return async(req,res)=>{
   const send=(status,body)=>{res.statusCode=status;res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');res.end(JSON.stringify(body));};
   if(req.method!=='POST'){res.setHeader('Allow','POST');return send(405,{success:false,code:'method_not_allowed'});}
@@ -55,12 +56,14 @@ function createHandler({property,consentText},{env=process.env,fetchImpl=fetch,l
    const f=lead.payload;const data={lead_token:env.CARELINK_LEAD_TOKEN,traffic_source_id:env.CARELINK_TRAFFIC_SOURCE_ID,caller_id:'+1'+f.phone_primary,first_name:f.first_name,last_name:f.last_name,email:f.email,state:f.state,zip:f.postal_code,
     traffic_source_lead_id:row.id,source_url:f.landing_page_url,useragent:f.user_agent,ip_address:f.ip,tcpa_opt_in:'true',gclid:f.gclid,trusted_form_cert_url:f.trustedform_cert_url,tcpa_optin_consent_language:f.consent_text,s1:f.source_campaign,s2:f.source_path,s3:f.source_tag,
     medication_count:f.medication_count,insurance_carrier:f.insurance_carrier};
+   const evidence=newAttempt({application:property,provider:'carelink',operation:'post',leadRef:row.id});
+   const evidenceOptions={env,fetchImpl,logger,waitUntilImpl};
    let outcome={status:'delivery_unknown',code:'network_or_timeout',upstream_id:null};
-   try{const r=await fetchImpl('https://carelink.trackdrive.com/api/v1/leads',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded',Accept:'application/json'},body:new URLSearchParams(data).toString(),redirect:'error',signal:AbortSignal.timeout(8000)});let result;try{result=await r.json()}catch{}
+   try{const r=await fetchImpl('https://carelink.trackdrive.com/api/v1/leads',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded',Accept:'application/json'},body:new URLSearchParams(data).toString(),redirect:'error',signal:AbortSignal.timeout(8000)});const responseText=await readBuyerResponse(r,evidence,evidenceOptions);let result;try{result=JSON.parse(responseText)}catch{}
     if(r.status===201&&result?.success===true&&result?.lead?.id)outcome={status:'delivered',code:null,upstream_id:String(result.lead.id)};
     else if(result?.success===false&&r.status<500)outcome={status:'rejected',code:'carelink_rejected',upstream_id:null};
     else outcome.code='carelink_http_'+r.status;
-   }catch{}
+   }catch(error){await recordBuyerTransportError(evidence,error,evidenceOptions);}
    try{await rpc('finish_rx_optin',{p_id:row.id,p_lease:lease,p_status:outcome.status,p_code:outcome.code,p_upstream_id:outcome.upstream_id});}catch{logger.error(JSON.stringify({event:'rx_delivery_receipt_not_saved',id:row.id,property}));outcome.status='delivery_unknown';outcome.code='receipt_not_saved';}
    logger.info(JSON.stringify({event:'rx_delivery_result',id:row.id,property,status:outcome.status,code:outcome.code}));
    return send(outcome.status==='delivered'?200:202,{success:true,lead_id:row.id,state:outcome.status});
