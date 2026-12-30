@@ -1,3 +1,4 @@
+const {acceptedCarelinkLeadId}=require('./carelink-acceptance.cjs');
 const {newAttempt,readBuyerResponse,recordBuyerTransportError}=require('./buyer-response-evidence.cjs');
 'use strict';
 const {createHash,randomUUID}=require('node:crypto');
@@ -60,7 +61,8 @@ function createHandler({property,consentText},{env=process.env,fetchImpl=fetch,l
    const evidenceOptions={env,fetchImpl,logger,waitUntilImpl};
    let outcome={status:'delivery_unknown',code:'network_or_timeout',upstream_id:null};
    try{const r=await fetchImpl('https://carelink.trackdrive.com/api/v1/leads',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded',Accept:'application/json'},body:new URLSearchParams(data).toString(),redirect:'error',signal:AbortSignal.timeout(8000)});const responseText=await readBuyerResponse(r,evidence,evidenceOptions);let result;try{result=JSON.parse(responseText)}catch{}
-    if(r.status===201&&result?.success===true&&result?.lead?.id)outcome={status:'delivered',code:null,upstream_id:String(result.lead.id)};
+    const acceptedId=acceptedCarelinkLeadId(r.status,result);
+    if(acceptedId)outcome={status:'delivered',code:null,upstream_id:acceptedId};
     else if(result?.success===false&&r.status<500)outcome={status:'rejected',code:'carelink_rejected',upstream_id:null};
     else outcome.code='carelink_http_'+r.status;
    }catch(error){await recordBuyerTransportError(evidence,error,evidenceOptions);}

@@ -43,7 +43,8 @@
   },
   "git": {
     "deploymentEnabled": {
-      "fix/buyer-response-retention": false
+      "fix/buyer-response-retention": false,
+      "fix/carelink-200-acceptance": false
     }
   }
 }
