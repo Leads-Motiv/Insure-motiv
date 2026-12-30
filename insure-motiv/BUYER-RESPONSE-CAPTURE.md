@@ -1,6 +1,6 @@
 # Buyer response evidence
 
-30 December 2026. Migration 084 is applied as 20261230008400. Application changes are on fix/buyer-response-retention, pending release.
+30 December 2026. Migration 084 is applied as 20261230008400. The response-capture implementation is committed on main and its production deployment was verified READY. ReNew source is also on main, but both ReNew projects remain paused and their builds are BLOCKED.
 
 Every actual Carelink POST, SIO ping/post, and Lead Perfection POST made by these delivery handlers retains the complete decoded HTTP response text in public.buyer_delivery_response, with its HTTP status, content type, provider, operation, application, stable lead/intake reference, unique attempt ID, test flag and request/response timestamps. Success, rejection, non-JSON, unexpected schemas and empty responses are retained. There is no body truncation. Empty string is a received empty response; NULL means no readable response and carries a transport/body-read error. This is append-only evidence; idempotent repeated persistence of an attempt cannot overwrite its first body. Actual later sends have new attempt IDs. Outbound request credentials and response headers other than Content-Type are not copied. Bodies can contain consumer details or echoed fields and must be treated as restricted data.
 
