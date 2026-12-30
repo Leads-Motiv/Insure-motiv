@@ -52,8 +52,9 @@ function createHandler({property,consentText},{env=process.env,fetchImpl=fetch,l
    // Persist first. The database applies the same policy and independently guards claims.
    if(row.status==='unqualified'||!lead.payload.qualification.qualified){logger.info(JSON.stringify({event:'rx_saved_unqualified',id:row.id,property}));return send(202,{success:true,lead_id:row.id,state:'unqualified'});}
    if(!ready){logger.warn(JSON.stringify({event:'rx_saved_pending_config',id:row.id,property}));return send(202,{success:true,lead_id:row.id,state:row.status});}
-   const lease=randomUUID();const claimed=await rpc('claim_rx_optin',{p_id:row.id,p_lease:lease});
-   if(!claimed)return send(202,{success:true,lead_id:row.id,state:row.status});
+   const lease=randomUUID();const prepared=await rpc('prepare_rx_optin_delivery',{p_id:row.id,p_lease:lease});
+   if(!prepared.claimed)return send(202,{success:true,lead_id:row.id,state:prepared.status||row.status});
+   logger.info(JSON.stringify({event:'rx_contact_send_prepared',id:row.id,property,is_repeat:prepared.is_repeat===true,previous_sent_at:prepared.previous_sent_at||null}));
    const f=lead.payload;const data={lead_token:env.CARELINK_LEAD_TOKEN,traffic_source_id:env.CARELINK_TRAFFIC_SOURCE_ID,caller_id:'+1'+f.phone_primary,first_name:f.first_name,last_name:f.last_name,email:f.email,state:f.state,zip:f.postal_code,
     traffic_source_lead_id:row.id,source_url:f.landing_page_url,useragent:f.user_agent,ip_address:f.ip,tcpa_opt_in:'true',gclid:f.gclid,trusted_form_cert_url:f.trustedform_cert_url,tcpa_optin_consent_language:f.consent_text,s1:f.source_campaign,s2:f.source_path,s3:f.source_tag,
     medication_count:f.medication_count,insurance_carrier:f.insurance_carrier};

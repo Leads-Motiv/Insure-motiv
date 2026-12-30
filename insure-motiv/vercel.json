@@ -44,7 +44,8 @@
   "git": {
     "deploymentEnabled": {
       "fix/buyer-response-retention": false,
-      "fix/carelink-200-acceptance": false
+      "fix/carelink-200-acceptance": false,
+      "feature/buyer-repeat-reporting": false
     }
   }
 }

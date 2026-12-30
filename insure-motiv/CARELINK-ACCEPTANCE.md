@@ -26,8 +26,13 @@ Confirmed delivery records map to 94 distinct Carelink lead IDs: 22 extra accept
 
 Current intake idempotency is per property/submission_id, not phone/email: retrying the same form ID cannot double-send, but a fresh ID/new session or another RX property can create and send another opt-in for the same contact. No new cross-session/contact suppression is part of this acceptance fix. No duplicate records were deleted.
 
-Of sent contacts, 71 groups submitted once, 20 twice, three three times and one four times. Of all captures, one contact group submitted nine times, but unqualified captures are included and are not all sent. Phone-only grouping gives 28 extra sent opt-ins, email-only gives 27, and the combined linkage gives 29. A deduplication change would require defining its window, cross-property scope and treatment of a previously unqualified contact becoming qualified; it is not silently added here.
+Of sent contacts, 71 groups submitted once, 20 twice, three three times and one four times. Of all captures, one contact group submitted nine times, but unqualified captures are included and are not all sent. Phone-only grouping gives 28 extra sent opt-ins, email-only gives 27, and the combined linkage gives 29. The subsequent repeat-reporting release adds a buyer-wide optional suppression switch, off by default; it does not change this dated analysis.
 
 ## Verification and release
 
 Shared policy and actual-handler tests cover 200/201 acceptance, non-JSON/incomplete/false responses, retained full body and repeated request send-once behavior. Operator replay retains original consent and skips previously delivered or ambiguous records. This change was reviewed on fix/carelink-200-acceptance, merged to main and verified READY in production on 30 December 2026.
+
+
+## Subsequent repeat-reporting release - 30 December 2026
+
+Migration 085 adds private buyer_contact_send metadata and buyer_delivery_policy (default suppress_repeat_contacts=false). The handler now calls prepare_rx_optin_delivery before dispatch, recording is_repeat and previous_sent_at across all RX properties. Repeats continue sending. Legacy claim_rx_optin delegates to the same implementation for replay. New dash_buyer_delivery separates delivered submissions, unique exact-linked contacts and distinct buyer IDs, excluding QA. Historical timestamp estimates remain labelled; no billing inference. SQL fixture and handler tests passed; production release verification is recorded centrally in docs/BUYER-REPEAT-REPORTING.md and docs/SYSTEM.md in the Command Center repo. No automatic resend or new consumer test submission.
