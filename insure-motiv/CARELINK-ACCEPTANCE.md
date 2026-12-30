@@ -30,4 +30,4 @@ Of sent contacts, 71 groups submitted once, 20 twice, three three times and one 
 
 ## Verification and release
 
-Shared policy and actual-handler tests cover 200/201 acceptance, non-JSON/incomplete/false responses, retained full body and repeated request send-once behavior. Operator replay retains original consent and skips previously delivered or ambiguous records. This change is reviewed on fix/carelink-200-acceptance and is awaiting release at this documentation revision.
+Shared policy and actual-handler tests cover 200/201 acceptance, non-JSON/incomplete/false responses, retained full body and repeated request send-once behavior. Operator replay retains original consent and skips previously delivered or ambiguous records. This change was reviewed on fix/carelink-200-acceptance, merged to main and verified READY in production on 30 December 2026.
